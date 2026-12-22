@@ -1883,7 +1883,11 @@ struct PeepholeContext : InstPassBase
         case kIROp_IsVector:
         case kIROp_IsBindlessTextureNVEncodable:
             {
-                auto type = inst->getOperand(0)->getDataType();
+                auto operandType = inst->getOperand(0)->getDataType();
+                auto type = operandType;
+                // The scalar predicates below answer for the element type of a
+                // vector or matrix operand, so unwrap it first; IsVector asks
+                // about the operand type itself.
                 if (auto vectorType = as<IRVectorType>(type))
                     type = vectorType->getElementType();
                 if (auto matType = as<IRMatrixType>(type))
@@ -1916,7 +1920,7 @@ struct PeepholeContext : InstPassBase
                         result = isIntegralType(type) && getIntTypeSigned(type);
                         break;
                     case kIROp_IsVector:
-                        result = as<IRVectorType>(type);
+                        result = as<IRVectorType>(operandType) != nullptr;
                         break;
                     case kIROp_IsBindlessTextureNVEncodable:
                         result = isBindlessTextureNVEncodableResourceType(type);
