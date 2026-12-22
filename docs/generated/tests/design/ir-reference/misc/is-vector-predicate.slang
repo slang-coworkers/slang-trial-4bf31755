@@ -4,17 +4,18 @@
 //META: source_commit=7e725f15572c6589ee6d738a8856fb3348f11617
 //META: doc_ref=docs/generated/design/ir-reference/misc.md#type-queries-and-predicates
 //META: doc_section_digest=cab621016e64a7e1c7e309a2dec68b9f941414337db801f7d55a994e5fdebe08
-//META: purpose=`__isVector<T>()` folds to `false` for every concrete type, including an actual vector, because the fold unwraps the operand to its element type first.
+//META: purpose=`__isVector<T>()` answers for the queried type itself: true for a vector such as `float2` or a nested `vector<float2, 2>`, false for a scalar or a matrix.
 //META: intent=boundary
 //META: pipeline_stage=lower
 //META: warning=Auto-generated. May drift from source. Do not edit by hand.
 
-// Verifies the documented quirk of `IsVector` at the one input where it looks
-// like it should say yes. The shader asks the predicate about a scalar, a
-// two-component vector, a four-component vector and a matrix and sums the
-// affirmative answers; the asserted total of 0 shows the same-element-type
-// unwrap happens before the predicate for every shape, so no concrete type
-// reaches the vector test.
+// Verifies that `IsVector` answers for the operand type itself, not its
+// element. The shader asks the predicate about a scalar, a two-component
+// vector, a four-component vector, a matrix and a nested vector and sums the
+// affirmative answers; the asserted total of 3 shows the element-type unwrap
+// that serves the scalar predicates does not apply to `IsVector`, so the
+// plain vectors and the nested vector count while the scalar and the matrix
+// do not.
 
 //TEST:COMPARE_COMPUTE(filecheck-buffer=CHECK):-cpu -output-using-type
 
@@ -29,7 +30,8 @@ void computeMain()
     if (__isVector<float2>()) yes += 1;
     if (__isVector<float4>()) yes += 1;
     if (__isVector<float2x2>()) yes += 1;
+    if (__isVector<vector<float2, 2>>()) yes += 1;
     outputBuffer[0] = yes;
 }
 
-// CHECK: 0
+// CHECK: 3

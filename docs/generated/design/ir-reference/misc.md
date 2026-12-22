@@ -237,17 +237,15 @@ Almost all come from AST lowering: the `Val` visitors in
 Compile-time inspection of an IR value's type. Apart from `IsType`,
 these come from generic `__intrinsic_op` declarations in
 [core.meta.slang](../../../../source/slang/core.meta.slang) (lines
-3882-3986): each `__isX_impl<T>(T t)` intrinsic is wrapped by an
+3895-4036): each `__isX_impl<T>(T t)` intrinsic is wrapped by an
 `[__unsafeForceInlineEarly]` `__isX<T>()` helper passing
 `__declVal<T>()`, so the emitted inst carries the queried type in its
-operand's type, and `slang-ir-peephole.cpp` (lines 1877-1948) folds it
+operand's type, and `slang-ir-peephole.cpp` (lines 1877-1968) folds it
 to a boolean constant once that type is concrete. That fold first
 unwraps a vector or matrix operand type to its element type (lines
-1879-1882 and 1923-1926) and only then applies the predicate, so at
-this commit the scalar predicates below answer for the element type of
-a vector or matrix, and `IsVector` folds to `false` for every concrete
-type because the value it tests has already been replaced by the
-element type.
+1891-1894 and 1938-1941) and only then applies the predicate, so the
+scalar predicates below answer for the element type of a vector or
+matrix, while `IsVector` answers for the queried type itself.
 
 | Opcode | C++ wrapper | Operands | Flags | AST origin | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -260,7 +258,7 @@ element type.
 | `IsHalf` | `IRIsHalf` | `value` | | core-module `__isHalf_impl` | True for `half`, or for a vector/matrix of `half`. |
 | `IsUnsignedInt` | `IRIsUnsignedInt` | `value` | | core-module `__isUnsignedInt_impl` | True for an unsigned integer, or for a vector/matrix of them. |
 | `IsSignedInt` | `IRIsSignedInt` | `value` | | core-module `__isSignedInt_impl` | True for a signed integer, or for a vector/matrix of them. |
-| `IsVector` | `IRIsVector` | `value` | | core-module `__isVector_impl` | Folds to `false` for every concrete type at this commit, because the fold unwraps a vector to its element type before testing. |
+| `IsVector` | `IRIsVector` | `value` | | core-module `__isVector_impl` | True for a vector type, including a nested one such as `vector<float2, 3>`; false for a scalar or a matrix, because it answers for the queried type itself. |
 
 ### Size, alignment, count
 
